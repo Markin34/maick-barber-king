@@ -26,7 +26,7 @@ on conflict (id) do update set
   minutos_minimos = excluded.minutos_minimos;
 
 insert into public.catalogo_servicios (nombre, duracion_min) values
-  ('Corte normal', 30),
+  ('Corte normal', 40),
   ('Corte + ceja', 45),
   ('Corte + barba', 45),
   ('Corte + barba + ceja', 60),

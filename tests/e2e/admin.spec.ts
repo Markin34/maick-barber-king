@@ -229,10 +229,10 @@ test('vende un producto de la tienda escribiendo el monto y se suma a Hoy', asyn
     monto: 70,
   });
 
-  // Se suma al estimado de hoy: Bs 60 de la cita de Apu (la de Micki es un servicio que ya no
-  // está en la lista, vale 0) + Bs 70 de la venta.
+  // Se suma al estimado de hoy: Bs 60 (Apu) + Bs 45 (Micki, servicio que ya no se ofrece pero
+  // conserva su precio anterior) + Bs 70 de la venta.
   await page.getByRole('button', { name: /Hoy/ }).first().click();
-  await expect(page.getByText('Bs 130')).toBeVisible();
+  await expect(page.getByText('Bs 175')).toBeVisible();
 
   // Y se puede quitar.
   await page

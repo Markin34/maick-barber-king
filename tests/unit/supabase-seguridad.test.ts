@@ -102,16 +102,14 @@ describe('crear_reserva valida contra el catálogo', () => {
       `select extract(epoch from fin - inicio)::int / 60 as minutos from reservas where id = $1`,
       [r.id],
     );
-    expect(fila.rows[0]?.minutos).toBe(30);
+    expect(fila.rows[0]?.minutos).toBe(40);
   });
 
   it('rechaza servicios inventados y barberos que no existen', async () => {
     expect(await errorDe(reservar({ hora: '11:00', servicio: 'Corte de 5 horas' }))).toBe(
       'DATOS_INVALIDOS',
     );
-    expect(await errorDe(reservar({ hora: '11:00', barbero: 'fantasma' }))).toBe(
-      'DATOS_INVALIDOS',
-    );
+    expect(await errorDe(reservar({ hora: '11:00', barbero: 'fantasma' }))).toBe('DATOS_INVALIDOS');
   });
 
   it('rechaza horas fuera del horario, desalineadas o en días cerrados', async () => {
@@ -119,7 +117,7 @@ describe('crear_reserva valida contra el catálogo', () => {
     // Almuerzo de 12:00 a 14:00.
     expect(await errorDe(reservar({ hora: '12:30' }))).toBe('FUERA_DE_HORARIO');
     expect(await errorDe(reservar({ hora: '11:45' }))).toBe('FUERA_DE_HORARIO');
-    await expect(reservar({ hora: '09:30' })).resolves.toBeDefined();
+    await expect(reservar({ hora: '09:30', barbero: 'victor' })).resolves.toBeDefined();
     await expect(reservar({ hora: '14:00' })).resolves.toBeDefined();
     expect(await errorDe(reservar({ hora: '03:00' }))).toBe('FUERA_DE_HORARIO');
     expect(await errorDe(reservar({ hora: '20:15' }))).toBe('FUERA_DE_HORARIO');
@@ -129,8 +127,12 @@ describe('crear_reserva valida contra el catálogo', () => {
     // Abre a las 9:30: las 9:00 ya no.
     expect(await errorDe(reservar({ hora: '09:00' }))).toBe('FUERA_DE_HORARIO');
     // Todos trabajan todos los días (las ausencias son bloqueos del admin).
-    await expect(reservar({ fecha: LUNES, hora: '11:00', barbero: 'victor' })).resolves.toBeDefined();
-    await expect(reservar({ fecha: LUNES, hora: '11:00', barbero: 'micki' })).resolves.toBeDefined();
+    await expect(
+      reservar({ fecha: LUNES, hora: '11:00', barbero: 'victor' }),
+    ).resolves.toBeDefined();
+    await expect(
+      reservar({ fecha: LUNES, hora: '11:00', barbero: 'micki' }),
+    ).resolves.toBeDefined();
   });
 
   it('acepta la última hora del día (cierre menos 30 minutos)', async () => {
@@ -150,9 +152,10 @@ describe('crear_reserva valida contra el catálogo', () => {
 
   it('sin catálogo cargado avisa SIN_CATALOGO en vez de aceptar cualquier cosa', async () => {
     const vacia = await crearBase(TODAS);
-    const r = vacia.query(`select * from crear_reserva('micki','Corte normal',$1::date,'10:00',30,'Ana',null)`, [
-      DIA,
-    ]);
+    const r = vacia.query(
+      `select * from crear_reserva('micki','Corte normal',$1::date,'10:00',30,'Ana',null)`,
+      [DIA],
+    );
     expect(await errorDe(r)).toBe('SIN_CATALOGO');
     await vacia.close();
   });
@@ -195,14 +198,14 @@ describe('cada reserva queda con su barbero', () => {
 describe('límite por conexión', () => {
   it('4 reservas por hora desde la misma IP; la quinta se rechaza, otra IP sigue pudiendo', async () => {
     const dia = diaHabil(2);
-    for (const hora of ['09:30', '10:00', '10:30', '11:00']) {
+    for (const hora of ['14:00', '14:45', '15:30', '16:15']) {
       await reservar({ fecha: dia, hora, barbero: 'apu', ip: '1.2.3.4' });
     }
-    expect(await errorDe(reservar({ fecha: dia, hora: '11:30', barbero: 'apu', ip: '1.2.3.4' }))).toBe(
-      'DEMASIADAS_RESERVAS',
-    );
+    expect(
+      await errorDe(reservar({ fecha: dia, hora: '18:00', barbero: 'apu', ip: '1.2.3.4' })),
+    ).toBe('DEMASIADAS_RESERVAS');
     await expect(
-      reservar({ fecha: dia, hora: '11:30', barbero: 'apu', ip: '5.6.7.8' }),
+      reservar({ fecha: dia, hora: '18:00', barbero: 'apu', ip: '5.6.7.8' }),
     ).resolves.toBeDefined();
   });
 
@@ -309,12 +312,14 @@ describe('las tablas nuevas no se ven desde la página', () => {
 });
 
 describe('volver a correr migraciones viejas', () => {
-  it.each(['0001_reservas.sql', '0002_admin.sql', '0003_cortes_manuales.sql', '0004_lista_negra.sql'])(
-    '%s se detiene sin cambiar nada',
-    async (archivo) => {
-      expect(await errorDe(db.exec(leer(archivo)))).toMatch(/NO VUELVAS A CORRER/);
-    },
-  );
+  it.each([
+    '0001_reservas.sql',
+    '0002_admin.sql',
+    '0003_cortes_manuales.sql',
+    '0004_lista_negra.sql',
+  ])('%s se detiene sin cambiar nada', async (archivo) => {
+    expect(await errorDe(db.exec(leer(archivo)))).toMatch(/NO VUELVAS A CORRER/);
+  });
 
   it('crear_reserva sigue siendo la versión segura', async () => {
     expect(await errorDe(reservar({ hora: '03:00' }))).toBe('FUERA_DE_HORARIO');

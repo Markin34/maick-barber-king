@@ -206,11 +206,18 @@ const pasos = [
               i === 0 ? 'col-span-2 aspect-[16/10]' : 'aspect-[3/4]',
             ]}
           >
+            {/* sizes = ancho real en pantalla (sin los márgenes), para que el celular no baje
+                fotos más grandes de lo que muestra. alt vacío: el texto de abajo ya la describe. */}
             <Image
               src={g.meta}
-              widths={[360, 720, 1080]}
-              sizes={i === 0 ? '(min-width: 1024px) 20vw, 100vw' : '(min-width: 1024px) 20vw, 50vw'}
-              alt={g.texto}
+              widths={[240, 360, 540, 720, 1080]}
+              sizes={
+                i === 0
+                  ? '(min-width: 1024px) 190px, calc(100vw - 2rem)'
+                  : '(min-width: 1024px) 190px, calc(50vw - 1.4rem)'
+              }
+              quality={70}
+              alt=""
               class="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             />
             <span class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-10 text-sm font-semibold text-white">

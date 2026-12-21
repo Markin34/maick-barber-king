@@ -9,7 +9,7 @@ export const servicios = [
     nombre: 'Corte normal',
     descripcion: 'Tijera y máquina, con acabado limpio.',
     precio: 40,
-    duracionMin: 30,
+    duracionMin: 40,
   },
   {
     id: 'corte-ceja',
