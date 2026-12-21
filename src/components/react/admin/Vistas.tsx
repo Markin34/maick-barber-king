@@ -3,7 +3,7 @@
  */
 import { AnimatePresence, m } from 'motion/react';
 import { useDeferredValue, useId, useMemo, useState, type ComponentProps } from 'react';
-import { buscarCitas, inicioDeSemana, resumir, type Cita } from '../../../lib/admin';
+import { buscarCitas, inicioDeSemana, resumir, ventasEntre, type Cita } from '../../../lib/admin';
 import { fechaCorta, fechaLarga, formatoBs, hora12 } from '../../../lib/formato';
 import { aHora, ahoraEn, sumarDias } from '../../../lib/tiempo';
 import { TOQUE, aparecer, cascada } from '../comun/animaciones';
@@ -79,6 +79,10 @@ export function VistaHoy() {
   const { zona, datos, precioDe, apodoDe } = usePanel();
   const hoy = hoyEn(zona);
   const r = useMemo(() => resumir(datos.citas, hoy, hoy, precioDe), [datos.citas, hoy, precioDe]);
+  const productosHoy = useMemo(
+    () => ventasEntre(datos.ventas, hoy, hoy, zona).reduce((s, v) => s + v.monto, 0),
+    [datos.ventas, hoy, zona],
+  );
   const ahoraMin = ahoraEn(zona).minutos;
   const siguiente = datos.citas
     .filter((c) => c.fecha === hoy && c.estado === 'confirmada' && c.minutos >= ahoraMin - 15)
@@ -99,7 +103,7 @@ export function VistaHoy() {
         <Indicador valor={r.total - r.canceladas} etiqueta="Citas" />
         <Indicador valor={r.pendientes} etiqueta="Por atender" />
         <Indicador valor={r.atendidas} etiqueta="Atendidas" tono="bien" />
-        <Indicador valor={formatoBs(r.ingresos)} etiqueta="Estimado del día" />
+        <Indicador valor={formatoBs(r.ingresos + productosHoy)} etiqueta="Estimado del día" />
       </m.div>
       {siguiente && (
         <p className="bg-laton/10 text-texto rounded-2xl px-4 py-3 text-sm">
@@ -520,6 +524,10 @@ export function VistaResumen() {
     () => resumir(datos.citas, desde, hasta, precioDe),
     [datos.citas, desde, hasta, precioDe],
   );
+  const productos = useMemo(
+    () => ventasEntre(datos.ventas, desde, hasta, zona).reduce((s, v) => s + v.monto, 0),
+    [datos.ventas, desde, hasta, zona],
+  );
   const maxCitas = Math.max(1, ...r.porBarbero.map((b) => b.citas));
 
   return (
@@ -554,12 +562,13 @@ export function VistaResumen() {
 
       <m.div
         key={periodo}
-        className="grid grid-cols-2 gap-3 sm:grid-cols-5"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
         variants={cascada(0.05)}
         initial="oculto"
         animate="visible"
       >
-        <Indicador valor={formatoBs(r.ingresos)} etiqueta="Estimado" />
+        <Indicador valor={formatoBs(r.ingresos + productos)} etiqueta="Estimado" />
+        <Indicador valor={formatoBs(productos)} etiqueta="Productos" />
         <Indicador valor={r.total - r.canceladas} etiqueta="Citas" />
         <Indicador valor={r.atendidas} etiqueta="Asistieron" tono="bien" />
         <Indicador
@@ -570,7 +579,8 @@ export function VistaResumen() {
         <Indicador valor={r.canceladas} etiqueta="Canceladas" />
       </m.div>
       <p className="text-gris -mt-4 text-xs">
-        El estimado suma los precios de las citas confirmadas y atendidas. No incluye productos.
+        El estimado suma las citas confirmadas y atendidas (con el monto anotado, o si no, el precio
+        de la lista) y los productos vendidos en el local.
       </p>
 
       <section className="flex flex-col gap-3">

@@ -19,11 +19,18 @@ export interface ServicioPanel {
   duracionMin: number;
 }
 
+/** Producto de la tienda, sin precio: en el panel se escribe lo que se cobró. */
+export interface ProductoPanel {
+  nombre: string;
+  categoria: string;
+}
+
 export interface ContextoPanel {
   zona: string;
   negocio: string;
   barberos: BarberoPanel[];
   servicios: ServicioPanel[];
+  productos: ProductoPanel[];
   precioDe: (servicio: string) => number;
   apodoDe: (barbero: string | null) => string;
   datos: DatosAdmin;

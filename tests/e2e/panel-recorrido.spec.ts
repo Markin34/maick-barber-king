@@ -21,7 +21,9 @@ async function foto(page: Page, nombre: string) {
 }
 
 const seccion = (page: Page, nombre: RegExp) =>
-  page.getByRole('navigation', { name: 'Secciones del panel' }).locator('visible=true')
+  page
+    .getByRole('navigation', { name: 'Secciones del panel' })
+    .locator('visible=true')
     .getByRole('button', { name: nombre });
 
 test('recorre todos los botones del panel', async ({ page }) => {
@@ -57,7 +59,7 @@ test('recorre todos los botones del panel', async ({ page }) => {
   await page.getByLabel(/Cliente/).fill('Luis');
   await foto(page, 'cortes');
   await page.getByRole('button', { name: 'Registrar corte · Bs 40' }).click();
-  await expect(page.getByText('✂️ Corte normal sumado a Micki')).toBeVisible();
+  await expect(page.getByText('✂️ Corte normal · Bs 40 sumado a Micki')).toBeVisible();
   await expect(page.getByText('Micki · Luis')).toBeVisible();
   await foto(page, 'cortes-anotado');
   await page.getByRole('button', { name: 'Quitar', exact: true }).click();
@@ -73,12 +75,21 @@ test('recorre todos los botones del panel', async ({ page }) => {
   await page.getByRole('button', { name: 'Anterior' }).click();
   await page.getByRole('button', { name: 'Anterior' }).click();
   // El botón "Hoy" de la agenda (no el del menú): está justo antes de "Siguiente".
-  await page.getByRole('button', { name: 'Siguiente' }).locator('xpath=preceding-sibling::button[1]').click();
-  await page.getByRole('group', { name: 'Filtrar por barbero' }).getByRole('button', { name: 'Apu' }).click();
+  await page
+    .getByRole('button', { name: 'Siguiente' })
+    .locator('xpath=preceding-sibling::button[1]')
+    .click();
+  await page
+    .getByRole('group', { name: 'Filtrar por barbero' })
+    .getByRole('button', { name: 'Apu' })
+    .click();
   await expect(page.getByRole('region', { name: 'Citas de Apu' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Citas de Micki' })).toHaveCount(0);
   await foto(page, 'agenda-filtro');
-  await page.getByRole('group', { name: 'Filtrar por barbero' }).getByRole('button', { name: 'Todos' }).click();
+  await page
+    .getByRole('group', { name: 'Filtrar por barbero' })
+    .getByRole('button', { name: 'Todos' })
+    .click();
   await page.getByRole('button', { name: 'Semana' }).click();
   await expect(page.getByText(/Carlos · Apu/)).toBeVisible();
   await foto(page, 'agenda-semana');
@@ -106,7 +117,10 @@ test('recorre todos los botones del panel', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Por barbero' })).toBeVisible();
   await foto(page, 'resumen');
   await page.getByRole('button', { name: 'Este mes' }).click();
-  await expect(page.getByRole('button', { name: 'Este mes' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Este mes' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.getByRole('button', { name: 'Esta semana' }).click();
 
   // --- Lista negra: agregar, poner penitencia, quitar.

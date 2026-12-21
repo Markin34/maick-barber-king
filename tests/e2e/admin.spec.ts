@@ -16,7 +16,10 @@ test('con la contraseña equivocada no entra y lo dice', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Usuario o contraseña incorrectos.');
 });
 
-test('la sesión no queda guardada: otra pestaña vuelve a pedir contraseña', async ({ page, context }) => {
+test('la sesión no queda guardada: otra pestaña vuelve a pedir contraseña', async ({
+  page,
+  context,
+}) => {
   await simularAdmin(page);
   await entrar(page);
   await expect(page.getByRole('heading', { name: 'Hoy', exact: true })).toBeVisible();
@@ -158,7 +161,7 @@ test('registra a mano un corte y se suma al barbero', async ({ page }) => {
   await page.getByLabel(/Cliente/).fill('Mario');
   await page.getByRole('button', { name: 'Registrar corte · Bs 70' }).click();
 
-  await expect(page.getByText('✂️ Corte + barba + ceja sumado a Apu')).toBeVisible();
+  await expect(page.getByText('✂️ Corte + barba + ceja · Bs 70 sumado a Apu')).toBeVisible();
   const deApu = page.getByRole('listitem').filter({ hasText: /^Apu/ });
   await expect(deApu).toContainText('1 corte');
   await expect(deApu).toContainText('Bs 70');
@@ -170,7 +173,76 @@ test('registra a mano un corte y se suma al barbero', async ({ page }) => {
     p_servicio: 'Corte + barba + ceja',
     p_duracion_min: 60,
     p_cliente: 'Mario',
+    p_monto: 70,
   });
+});
+
+test('un combinado se escribe a mano con el monto cobrado', async ({ page }) => {
+  const supabase = await simularAdmin(page);
+  await entrar(page);
+  await page
+    .getByRole('button', { name: /Cortes/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Micki', exact: true }).click();
+
+  // Un servicio de la lista trae su precio, pero se puede cambiar.
+  await page.getByRole('button', { name: /^Corte normal/ }).click();
+  await expect(page.getByLabel('Monto cobrado (Bs)')).toHaveValue('40');
+  await page.getByLabel('Monto cobrado (Bs)').fill('35');
+  await expect(page.getByText('Precio de lista: Bs 40.')).toBeVisible();
+
+  await page.getByRole('button', { name: /Otro \/ combinado/ }).click();
+  await expect(page.getByLabel('Monto cobrado (Bs)')).toHaveValue('');
+  await page.getByLabel('¿Qué se hizo?').fill('Corte + barba + tinte');
+  await page.getByLabel('Monto cobrado (Bs)').fill('95');
+  await page.getByRole('button', { name: 'Registrar corte · Bs 95' }).click();
+
+  await expect(page.getByText('✂️ Corte + barba + tinte · Bs 95 sumado a Micki')).toBeVisible();
+  const deMicki = page.getByRole('listitem').filter({ hasText: /^Micki/ });
+  await expect(deMicki).toContainText('Bs 95');
+  expect(
+    supabase.cambios.find((c) => c.ruta === '/rest/v1/rpc/registrar_corte')?.cuerpo,
+  ).toMatchObject({ p_servicio: 'Corte + barba + tinte', p_monto: 95, p_duracion_min: 30 });
+});
+
+test('vende un producto de la tienda escribiendo el monto y se suma a Hoy', async ({ page }) => {
+  const supabase = await simularAdmin(page);
+  await entrar(page);
+  await page
+    .getByRole('button', { name: /Productos/ })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { name: 'Vender producto' })).toBeVisible();
+
+  // Sin monto no se anota.
+  await page.getByRole('button', { name: 'Cera telaraña Bandido' }).click();
+  await page.getByRole('button', { name: 'Uno más' }).click();
+  await page.getByLabel(/Monto cobrado/).fill('70');
+  await page.getByRole('button', { name: 'Anotar venta · Bs 70' }).click();
+
+  await expect(page.getByText('🧴 2 × Cera telaraña Bandido · Bs 70 anotado')).toBeVisible();
+  await expect(page.getByText('2 productos · Total Bs 70')).toBeVisible();
+  expect(supabase.cambios.find((c) => c.ruta.startsWith('/rest/v1/ventas'))?.cuerpo).toMatchObject({
+    producto: 'Cera telaraña Bandido',
+    cantidad: 2,
+    monto: 70,
+  });
+
+  // Se suma al estimado de hoy: Bs 60 de la cita de Apu (la de Micki es un servicio que ya no
+  // está en la lista, vale 0) + Bs 70 de la venta.
+  await page.getByRole('button', { name: /Hoy/ }).first().click();
+  await expect(page.getByText('Bs 130')).toBeVisible();
+
+  // Y se puede quitar.
+  await page
+    .getByRole('button', { name: /Productos/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Quitar', exact: true }).click();
+  await page.getByRole('button', { name: '¿Quitar? Toca otra vez' }).click();
+  await expect(page.getByText('Venta quitada.')).toBeVisible();
+  await expect(page.getByText('Todavía no anotaste ventas este día.')).toBeVisible();
 });
 
 test('al cancelar una cita el cliente entra a la lista negra y se le pone penitencia', async ({

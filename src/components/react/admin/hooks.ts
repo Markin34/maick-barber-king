@@ -11,6 +11,7 @@ import {
   type EstadoReserva,
   type FilaBloqueo,
   type FilaReserva,
+  type FilaVenta,
 } from '../../../lib/admin';
 import { ahoraEn, sumarDias } from '../../../lib/tiempo';
 
@@ -79,15 +80,28 @@ export interface NuevoCorte {
   fecha: string;
   hora: string;
   cliente: string;
+  /** Bs cobrados. */
+  monto: number;
+}
+
+export interface NuevaVenta {
+  producto: string;
+  cantidad: number;
+  monto: number;
+  fecha: string;
+  hora: string;
 }
 
 const COLUMNAS_RESERVA =
-  'id,codigo,barbero,servicio,inicio,fin,cliente,nota,estado,creada_en,origen';
+  'id,codigo,barbero,servicio,inicio,fin,cliente,nota,estado,creada_en,origen,monto';
+const COLUMNAS_VENTA = 'id,producto,cantidad,monto,vendida_en';
 
 export interface DatosAdmin {
   estado: 'cargando' | 'listo' | 'error';
   citas: Cita[];
   bloqueos: FilaBloqueo[];
+  /** Productos vendidos en el local (mismo rango de días que las citas). */
+  ventas: FilaVenta[];
   enVivo: boolean;
   /** ids de reservas que llegaron mientras el panel estaba abierto (para resaltarlas). */
   recientes: ReadonlySet<string>;
@@ -98,6 +112,8 @@ export interface DatosAdmin {
   crearBloqueo: (b: NuevoBloqueo) => Promise<void>;
   borrarBloqueo: (id: string) => Promise<void>;
   registrarCorte: (c: NuevoCorte) => Promise<void>;
+  registrarVenta: (v: NuevaVenta) => Promise<void>;
+  quitarVenta: (id: string) => Promise<void>;
 }
 
 export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmin {
@@ -105,6 +121,7 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
   const [carga, setCarga] = useState<{ version: number; error: boolean }>();
   const [filas, setFilas] = useState<FilaReserva[]>([]);
   const [bloqueos, setBloqueos] = useState<FilaBloqueo[]>([]);
+  const [ventas, setVentas] = useState<FilaVenta[]>([]);
   const [enVivo, setEnVivo] = useState(false);
   const [recientes, setRecientes] = useState<ReadonlySet<string>>(new Set());
 
@@ -126,14 +143,21 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
         .select('id,barbero,inicio,fin,motivo')
         .gte('fin', aInstante(hoy, '00:00'))
         .order('inicio'),
-    ]).then(([r, b]) => {
+      supabase
+        .from('ventas')
+        .select(COLUMNAS_VENTA)
+        .gte('vendida_en', desde)
+        .lte('vendida_en', hasta)
+        .order('vendida_en'),
+    ]).then(([r, b, v]) => {
       if (!vivo) return;
-      if (r.error || b.error) {
+      if (r.error || b.error || v.error) {
         setCarga({ version, error: true });
         return;
       }
       setFilas(r.data as FilaReserva[]);
       setBloqueos(b.data as FilaBloqueo[]);
+      setVentas(v.data as FilaVenta[]);
       setCarga({ version, error: false });
     });
     return () => {
@@ -199,7 +223,8 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
       // Se pide la fila borrada de vuelta: si la base no dejó borrar (sin permiso),
       // no hay error pero vuelve vacía, y así no se finge un borrado que no pasó.
       const { data, error } = await supabase.from('reservas').delete().eq('id', id).select('id');
-      if (error || !data?.length) throw new Error('No se pudo eliminar la cita. Revisa tu internet.');
+      if (error || !data?.length)
+        throw new Error('No se pudo eliminar la cita. Revisa tu internet.');
       setFilas((actual) => actual.filter((f) => f.id !== id));
     },
     [supabase],
@@ -246,6 +271,7 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
         p_hora: c.hora,
         p_duracion_min: c.duracionMin,
         p_cliente: c.cliente.trim() || null,
+        p_monto: c.monto,
       });
       const id = (data as { id: string }[] | null)?.[0]?.id;
       if (error || !id) throw new Error('No se pudo registrar el corte. Revisa tu internet.');
@@ -261,6 +287,36 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
     [supabase],
   );
 
+  const registrarVenta = useCallback(
+    async (v: NuevaVenta) => {
+      const { data, error } = await supabase
+        .from('ventas')
+        .insert({
+          producto: v.producto.trim(),
+          cantidad: v.cantidad,
+          monto: v.monto,
+          vendida_en: aInstante(v.fecha, v.hora),
+        })
+        .select(COLUMNAS_VENTA)
+        .single();
+      if (error) throw new Error('No se pudo anotar la venta. Revisa tu internet.');
+      setVentas((actual) =>
+        [...actual, data as FilaVenta].sort((x, y) => x.vendida_en.localeCompare(y.vendida_en)),
+      );
+    },
+    [supabase],
+  );
+
+  const quitarVenta = useCallback(
+    async (id: string) => {
+      const { data, error } = await supabase.from('ventas').delete().eq('id', id).select('id');
+      if (error || !data?.length)
+        throw new Error('No se pudo quitar la venta. Revisa tu internet.');
+      setVentas((actual) => actual.filter((v) => v.id !== id));
+    },
+    [supabase],
+  );
+
   const citas = useMemo(() => filas.map((f) => aCita(f, zona)), [filas, zona]);
   const estado = carga?.version !== version ? 'cargando' : carga.error ? 'error' : 'listo';
 
@@ -270,6 +326,7 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
       estado,
       citas,
       bloqueos,
+      ventas,
       enVivo,
       recientes,
       recargar,
@@ -278,6 +335,8 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
       crearBloqueo,
       borrarBloqueo,
       registrarCorte,
+      registrarVenta,
+      quitarVenta,
     }),
     [
       eliminarCita,
@@ -285,6 +344,9 @@ export function useDatosAdmin(supabase: SupabaseClient, zona: string): DatosAdmi
       estado,
       citas,
       bloqueos,
+      ventas,
+      registrarVenta,
+      quitarVenta,
       enVivo,
       recientes,
       recargar,

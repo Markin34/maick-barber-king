@@ -54,7 +54,17 @@ export async function simularAdmin(
 ): Promise<AdminFalso> {
   const { esAdmin = true, claveCorrecta = 'clave-correcta' } = opciones;
   const estado: AdminFalso = { cambios: [], correos: [] };
-  const creadas: (ReturnType<typeof reservasDeHoy>[number] & { origen: string })[] = [];
+  const creadas: (ReturnType<typeof reservasDeHoy>[number] & {
+    origen: string;
+    monto: number | null;
+  })[] = [];
+  let ventas: {
+    id: string;
+    producto: string;
+    cantidad: number;
+    monto: number;
+    vendida_en: string;
+  }[] = [];
   let lista: {
     id: string;
     reserva_id: string | null;
@@ -138,10 +148,12 @@ export async function simularAdmin(
         estado: 'asistio',
         creada_en: new Date().toISOString(),
         origen: 'manual',
+        monto: p.p_monto === null || p.p_monto === undefined ? null : Number(p.p_monto),
       });
       return responder(route, 200, [{ id, codigo: 'MAN001' }]);
     }
     if (ruta === '/rest/v1/bloqueos' && req.method() === 'GET') return responder(route, 200, []);
+    if (ruta === '/rest/v1/ventas' && req.method() === 'GET') return responder(route, 200, ventas);
     if (ruta === '/rest/v1/lista_negra' && req.method() === 'GET')
       return responder(route, 200, lista);
 
@@ -200,6 +212,17 @@ export async function simularAdmin(
         lista.unshift(fila);
         return responder(route, 201, fila);
       }
+    }
+    if (ruta === '/rest/v1/ventas' && req.method() === 'POST') {
+      const v = req.postDataJSON() as Omit<(typeof ventas)[number], 'id'>;
+      const fila = { id: `v${ventas.length + 1}`, ...v };
+      ventas.push(fila);
+      return responder(route, 201, fila);
+    }
+    if (ruta === '/rest/v1/ventas' && req.method() === 'DELETE') {
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+      ventas = ventas.filter((v) => v.id !== id);
+      return responder(route, 200, [{ id }]);
     }
     if (ruta === '/rest/v1/bloqueos' && req.method() === 'POST') {
       const b = req.postDataJSON() as Record<string, unknown>;

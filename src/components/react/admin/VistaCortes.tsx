@@ -1,29 +1,49 @@
 /**
  * Cortes: el dueño anota a mano los cortes hechos en el local (clientes sin reserva).
  * Cada corte se suma al barbero que lo hizo, junto con las citas de la página que asistieron.
+ * El monto se puede cambiar, y "Otro / combinado" sirve para lo que no está en la lista
+ * (por ejemplo corte + barba + tinte): se escribe qué se hizo y cuánto se cobró.
  */
 import { AnimatePresence, m } from 'motion/react';
 import { useId, useMemo, useState, type ComponentProps } from 'react';
-import { cortesPorBarbero, ordenarCitas } from '../../../lib/admin';
+import {
+  MONTO_MAXIMO_CORTE,
+  cortesPorBarbero,
+  horaActual,
+  importeDe,
+  leerMonto,
+  ordenarCitas,
+} from '../../../lib/admin';
 import { fechaLarga, formatoBs, hora12 } from '../../../lib/formato';
-import { aHora, ahoraEn } from '../../../lib/tiempo';
+import { ahoraEn } from '../../../lib/tiempo';
 import { TOQUE, aparecer, cascada } from '../comun/animaciones';
 import { usePanel } from './contexto';
 
 const CAMPO =
   'bg-panel border-borde focus:border-laton min-h-12 rounded-xl border px-3 text-base outline-none';
 
-/** Hora actual redondeada hacia abajo a 5 minutos, "HH:MM". */
-const horaActual = (zona: string) => aHora(Math.floor(ahoraEn(zona).minutos / 5) * 5);
+/** Valor del botón "Otro / combinado" (no choca con ningún nombre de servicio). */
+const OTRO = '__otro__';
+/** Minutos que ocupa en la agenda un servicio escrito a mano. */
+const DURACION_OTRO = 30;
 
 export function VistaCortes() {
   const { zona, barberos, servicios, datos, avisar, apodoDe, precioDe } = usePanel();
   const hoy = ahoraEn(zona).fecha;
-  const ids = { cliente: useId(), fecha: useId(), hora: useId() };
+  const ids = {
+    cliente: useId(),
+    fecha: useId(),
+    hora: useId(),
+    monto: useId(),
+    detalle: useId(),
+  };
 
   const [barbero, setBarbero] = useState(barberos.length === 1 ? barberos[0]!.id : '');
   const [servicio, setServicio] = useState('');
   const [cliente, setCliente] = useState('');
+  const [monto, setMonto] = useState('');
+  /** Qué se hizo, cuando se elige "Otro / combinado". */
+  const [detalle, setDetalle] = useState('');
   const [fecha, setFecha] = useState(hoy);
   const [hora, setHora] = useState(() => horaActual(zona));
   const [guardando, setGuardando] = useState(false);
@@ -34,6 +54,13 @@ export function VistaCortes() {
     return propios ? servicios.filter((s) => propios.includes(s.nombre)) : servicios;
   }, [barberos, servicios, barbero]);
   const elegido = disponibles.find((s) => s.nombre === servicio);
+  const esOtro = servicio === OTRO;
+  const montoNum = leerMonto(monto, MONTO_MAXIMO_CORTE);
+
+  const elegirServicio = (nombre: string, precio?: number) => {
+    setServicio(nombre);
+    setMonto(precio === undefined ? '' : String(precio));
+  };
 
   const totales = useMemo(
     () => cortesPorBarbero(datos.citas, fecha, barberos, precioDe),
@@ -53,19 +80,27 @@ export function VistaCortes() {
   const guardar: ComponentProps<'form'>['onSubmit'] = async (e) => {
     e.preventDefault();
     if (!barbero) return avisar('Elige el barbero que hizo el corte.');
-    if (!elegido) return avisar('Elige el servicio.');
+    if (!elegido && !esOtro) return avisar('Elige el servicio.');
+    const nombre = esOtro ? detalle.trim().replace(/\s+/g, ' ') : elegido!.nombre;
+    if (nombre.length < 2)
+      return avisar('Escribe qué se hizo, por ejemplo: Corte + barba + tinte.');
+    if (montoNum === undefined)
+      return avisar('Escribe el monto cobrado en Bs, solo números (por ejemplo 60).');
     setGuardando(true);
     try {
       await datos.registrarCorte({
         barbero,
-        servicio: elegido.nombre,
-        duracionMin: elegido.duracionMin,
+        servicio: nombre,
+        duracionMin: esOtro ? DURACION_OTRO : elegido!.duracionMin,
         fecha,
         hora,
         cliente,
+        monto: montoNum,
       });
-      avisar(`✂️ ${elegido.nombre} sumado a ${apodoDe(barbero)}`);
+      avisar(`✂️ ${nombre} · ${formatoBs(montoNum)} sumado a ${apodoDe(barbero)}`);
       setServicio('');
+      setMonto('');
+      setDetalle('');
       setCliente('');
       if (fecha === hoy) setHora(horaActual(zona));
     } catch (err) {
@@ -98,7 +133,7 @@ export function VistaCortes() {
                   aria-pressed={activo}
                   onClick={() => {
                     setBarbero(b.id);
-                    if (!b.servicios.includes(servicio)) setServicio('');
+                    if (servicio !== OTRO && !b.servicios.includes(servicio)) elegirServicio('');
                   }}
                   className={`relative isolate min-h-12 rounded-full border px-5 text-base font-semibold transition-colors ${activo ? 'border-laton text-fondo' : 'border-borde'}`}
                 >
@@ -126,7 +161,7 @@ export function VistaCortes() {
                   type="button"
                   whileTap={TOQUE}
                   aria-pressed={activo}
-                  onClick={() => setServicio(s.nombre)}
+                  onClick={() => elegirServicio(s.nombre, s.precio)}
                   className={`flex min-h-16 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors ${activo ? 'border-laton bg-laton/10' : 'border-borde'}`}
                 >
                   <span className="text-sm leading-tight font-semibold">{s.nombre}</span>
@@ -134,8 +169,60 @@ export function VistaCortes() {
                 </m.button>
               );
             })}
+            <m.button
+              type="button"
+              whileTap={TOQUE}
+              aria-pressed={esOtro}
+              onClick={() => elegirServicio(OTRO)}
+              className={`flex min-h-16 flex-col items-start justify-center rounded-xl border border-dashed px-3 py-2 text-left transition-colors ${esOtro ? 'border-laton bg-laton/10' : 'border-borde'}`}
+            >
+              <span className="text-sm leading-tight font-semibold">✚ Otro / combinado</span>
+              <span className="text-gris text-sm">Escribes qué y cuánto</span>
+            </m.button>
           </div>
         </fieldset>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {esOtro && (
+            <div className="flex flex-col gap-2">
+              <label htmlFor={ids.detalle} className="text-sm font-semibold">
+                ¿Qué se hizo?
+              </label>
+              <input
+                id={ids.detalle}
+                type="text"
+                maxLength={80}
+                value={detalle}
+                onChange={(e) => setDetalle(e.target.value)}
+                placeholder="Corte + barba + tinte"
+                required
+                className={CAMPO}
+              />
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            <label htmlFor={ids.monto} className="text-sm font-semibold">
+              Monto cobrado (Bs)
+            </label>
+            <input
+              id={ids.monto}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={5}
+              value={monto}
+              onChange={(e) => setMonto(e.target.value.replace(/\D/g, ''))}
+              placeholder="Ej.: 60"
+              required
+              className={`${CAMPO} tabular-nums`}
+            />
+            {elegido && montoNum !== undefined && montoNum !== elegido.precio && (
+              <span className="text-gris text-xs">
+                Precio de lista: {formatoBs(elegido.precio)}. Se guarda lo que escribiste.
+              </span>
+            )}
+          </div>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="flex flex-col gap-2">
@@ -190,8 +277,8 @@ export function VistaCortes() {
         >
           {guardando
             ? 'Guardando…'
-            : elegido
-              ? `Registrar corte · ${formatoBs(elegido.precio)}`
+            : (elegido || esOtro) && montoNum !== undefined
+              ? `Registrar corte · ${formatoBs(montoNum)}`
               : 'Registrar corte'}
         </m.button>
       </form>
@@ -246,7 +333,7 @@ export function VistaCortes() {
                 >
                   <span className="min-w-0 text-sm">
                     <b className="tabular-nums">{hora12(c.hora)}</b> · {c.servicio} ·{' '}
-                    {formatoBs(precioDe(c.servicio))}
+                    {formatoBs(importeDe(c, precioDe))}
                     <span className="text-gris block text-xs">
                       {apodoDe(c.barbero)} · {c.cliente}
                     </span>

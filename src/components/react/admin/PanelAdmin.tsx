@@ -9,13 +9,20 @@ import type { EstadoReserva } from '../../../lib/admin';
 import type { ConfigSupabase } from '../../../lib/reservas-api';
 import { Movimiento } from '../comun/Movimiento';
 import { TOQUE } from '../comun/animaciones';
-import { Panel, type BarberoPanel, type ContextoPanel, type ServicioPanel } from './contexto';
+import {
+  Panel,
+  type BarberoPanel,
+  type ContextoPanel,
+  type ProductoPanel,
+  type ServicioPanel,
+} from './contexto';
 import { useDatosAdmin, useSesion } from './hooks';
 import { Ingreso } from './Ingreso';
 import { useListaNegra } from './listaNegra';
 import { clienteSupabase } from './supabase';
 import { VistaCortes } from './VistaCortes';
 import { VistaListaNegra } from './VistaListaNegra';
+import { VistaProductos } from './VistaProductos';
 import { VistaAgenda, VistaBloqueos, VistaHoy, VistaResumen } from './Vistas';
 
 interface Props {
@@ -24,12 +31,14 @@ interface Props {
   zona: string;
   barberos: BarberoPanel[];
   servicios: ServicioPanel[];
+  productos: ProductoPanel[];
   precios: Record<string, number>;
 }
 
 const SECCIONES = [
   { id: 'hoy', texto: 'Hoy', icono: '☀️' },
   { id: 'cortes', texto: 'Cortes', icono: '✂️' },
+  { id: 'productos', texto: 'Productos', icono: '🧴' },
   { id: 'agenda', texto: 'Agenda', icono: '📅' },
   { id: 'bloqueos', texto: 'Bloqueos', icono: '⛔' },
   { id: 'resumen', texto: 'Resumen', icono: '📊' },
@@ -81,20 +90,21 @@ function Tablero({ cliente, ...p }: Props & { cliente: SupabaseClient }) {
     [datos, recargarLista],
   );
 
-  const { precios, barberos, servicios } = p;
+  const { precios, barberos, servicios, productos } = p;
   const contexto = useMemo<ContextoPanel>(
     () => ({
       zona: p.zona,
       negocio: p.negocio,
       barberos,
       servicios,
+      productos,
       precioDe: (servicio) => precios[servicio] ?? 0,
       apodoDe: (id) => (id ? (barberos.find((b) => b.id === id)?.apodo ?? id) : 'Todos'),
       datos: datosConLista,
       listaNegra,
       avisar,
     }),
-    [p.zona, p.negocio, barberos, servicios, precios, datosConLista, listaNegra, avisar],
+    [p.zona, p.negocio, barberos, servicios, productos, precios, datosConLista, listaNegra, avisar],
   );
 
   return (
@@ -163,6 +173,7 @@ function Tablero({ cliente, ...p }: Props & { cliente: SupabaseClient }) {
             >
               {seccion === 'hoy' && <VistaHoy />}
               {seccion === 'cortes' && <VistaCortes />}
+              {seccion === 'productos' && <VistaProductos />}
               {seccion === 'agenda' && <VistaAgenda />}
               {seccion === 'bloqueos' && <VistaBloqueos />}
               {seccion === 'resumen' && <VistaResumen />}
@@ -175,7 +186,7 @@ function Tablero({ cliente, ...p }: Props & { cliente: SupabaseClient }) {
       {/* Menú inferior en celular */}
       <nav
         aria-label="Secciones del panel"
-        className="border-borde bg-fondo/95 fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t backdrop-blur md:hidden"
+        className="border-borde bg-fondo/95 fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t backdrop-blur md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
         {SECCIONES.map((s) => (
@@ -185,7 +196,7 @@ function Tablero({ cliente, ...p }: Props & { cliente: SupabaseClient }) {
             whileTap={TOQUE}
             aria-current={seccion === s.id ? 'page' : undefined}
             onClick={() => setSeccion(s.id)}
-            className={`relative flex flex-col items-center gap-0.5 px-0.5 py-2.5 text-center text-[11px] leading-tight font-semibold ${seccion === s.id ? 'text-laton' : 'text-gris'}`}
+            className={`relative flex flex-col items-center gap-0.5 px-0.5 py-2.5 text-center text-[10px] leading-tight font-semibold ${seccion === s.id ? 'text-laton' : 'text-gris'}`}
           >
             {seccion === s.id && (
               <m.span

@@ -26,6 +26,26 @@ export interface FilaReserva {
   creada_en: string;
   /** 'web' = la reservó el cliente; 'manual' = corte anotado por el dueño en el panel. */
   origen?: 'web' | 'manual';
+  /** Bs cobrados de verdad (cortes anotados a mano). Vacío = precio de la lista. */
+  monto?: number | null;
+}
+
+/** Producto vendido en el local, tal como llega de Supabase. */
+export interface FilaVenta {
+  id: string;
+  producto: string;
+  cantidad: number;
+  /** Total cobrado en Bs. */
+  monto: number;
+  vendida_en: string;
+}
+
+/** Lo que vale una cita: el monto anotado, o si no hay, el precio de la lista. */
+export function importeDe(
+  cita: Pick<FilaReserva, 'servicio' | 'monto'>,
+  precioDe: (servicio: string) => number,
+): number {
+  return cita.monto ?? precioDe(cita.servicio);
 }
 
 export interface FilaBloqueo {
@@ -145,7 +165,7 @@ export function resumir(
   for (const c of validas) {
     const b = porBarbero.get(c.barbero) ?? { citas: 0, ingresos: 0 };
     b.citas += 1;
-    b.ingresos += precioDe(c.servicio);
+    b.ingresos += importeDe(c, precioDe);
     porBarbero.set(c.barbero, b);
     porServicio.set(c.servicio, (porServicio.get(c.servicio) ?? 0) + 1);
   }
@@ -155,7 +175,7 @@ export function resumir(
     pendientes: enRango.filter((c) => c.estado === 'confirmada').length,
     noVinieron: enRango.filter((c) => c.estado === 'no_vino').length,
     canceladas: enRango.filter((c) => c.estado === 'cancelada').length,
-    ingresos: validas.reduce((s, c) => s + precioDe(c.servicio), 0),
+    ingresos: validas.reduce((s, c) => s + importeDe(c, precioDe), 0),
     porBarbero: [...porBarbero].map(([id, v]) => ({ id, ...v })).sort((a, b) => b.citas - a.citas),
     porServicio: [...porServicio]
       .map(([nombre, citas]) => ({ nombre, citas }))
@@ -187,10 +207,41 @@ export function cortesPorBarbero(
     const t = mapa.get(c.barbero) ?? { id: c.barbero, cortes: 0, manuales: 0, ingresos: 0 };
     t.cortes += 1;
     if (c.origen === 'manual') t.manuales += 1;
-    t.ingresos += precioDe(c.servicio);
+    t.ingresos += importeDe(c, precioDe);
     mapa.set(c.barbero, t);
   }
   return [...mapa.values()];
+}
+
+/** Topes de monto en Bs, iguales a los de la base de datos (0008_montos_y_ventas.sql). */
+export const MONTO_MAXIMO_CORTE = 10000;
+export const MONTO_MAXIMO_VENTA = 100000;
+
+/** "45" → 45. Vacío, decimales, negativos o más que el máximo → undefined. */
+export function leerMonto(texto: string, maximo: number): number | undefined {
+  const t = texto.trim();
+  if (!/^\d{1,6}$/.test(t)) return undefined;
+  const n = Number(t);
+  return n <= maximo ? n : undefined;
+}
+
+/** Hora actual en la zona dada, redondeada hacia abajo a 5 minutos, "HH:MM". */
+export const horaActual = (zona: string) => aHora(Math.floor(ahoraEn(zona).minutos / 5) * 5);
+
+/** Ventas de productos entre dos fechas (ambas incluidas), en hora de Bolivia. */
+export function ventasEntre(
+  ventas: readonly FilaVenta[],
+  desde: string,
+  hasta: string,
+  zona: string,
+): (FilaVenta & { fecha: string; hora: string })[] {
+  return ventas
+    .map((v) => {
+      const t = ahoraEn(zona, new Date(v.vendida_en));
+      return { ...v, fecha: t.fecha, hora: aHora(t.minutos) };
+    })
+    .filter((v) => v.fecha >= desde && v.fecha <= hasta)
+    .sort((a, b) => a.vendida_en.localeCompare(b.vendida_en));
 }
 
 /** "2026-11-14" + "13:00" en Bolivia → ISO con zona, para guardar un bloqueo. */

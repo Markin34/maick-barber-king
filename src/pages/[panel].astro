@@ -11,13 +11,15 @@ export function getStaticPaths() {
   return [{ params: { panel: RUTA_PANEL.slice(1) } }];
 }
 
-const { negocio, barberos, servicios } = catalogo;
+const { negocio, barberos, servicios, productos } = catalogo;
 const precios = Object.fromEntries(servicios.map((s) => [s.nombre, s.precio]));
 const serviciosPanel = servicios.map((s) => ({
   nombre: s.nombre,
   precio: s.precio,
   duracionMin: s.duracionMin,
 }));
+// Sin precios: al vender en el local se escribe lo que se cobró.
+const productosPanel = productos.map((p) => ({ nombre: p.nombre, categoria: p.categoria }));
 const barberosPanel = barberos.map((b) => ({
   id: b.id,
   apodo: b.apodo,
@@ -41,6 +43,7 @@ const barberosPanel = barberos.map((b) => ({
       zona={negocio.zonaHoraria}
       barberos={barberosPanel}
       servicios={serviciosPanel}
+      productos={productosPanel}
       precios={precios}
     >
       <p slot="fallback" class="text-gris py-20 text-center">

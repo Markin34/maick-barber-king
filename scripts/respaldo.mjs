@@ -23,6 +23,7 @@ const TABLAS = [
   'catalogo_barbero_servicios',
   'catalogo_horarios',
   'errores_web',
+  'ventas',
 ];
 const POR_PAGINA = 1000;
 

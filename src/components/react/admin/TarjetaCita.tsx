@@ -1,6 +1,12 @@
 import { AnimatePresence, m } from 'motion/react';
 import { memo, useState } from 'react';
-import { ETIQUETA_ESTADO, nombreClave, type Cita, type EstadoReserva } from '../../../lib/admin';
+import {
+  ETIQUETA_ESTADO,
+  importeDe,
+  nombreClave,
+  type Cita,
+  type EstadoReserva,
+} from '../../../lib/admin';
 import { fechaLarga, formatoBs, hora12 } from '../../../lib/formato';
 import { linkWhatsApp } from '../../../lib/whatsapp';
 import { IconoWhatsApp } from '../comun/Iconos';
@@ -105,7 +111,7 @@ export const TarjetaCita = memo(function TarjetaCita({
           </p>
         )}
         <p className="text-gris text-sm">
-          {cita.servicio} · {formatoBs(precioDe(cita.servicio))} · {apodoDe(cita.barbero)}
+          {cita.servicio} · {formatoBs(importeDe(cita, precioDe))} · {apodoDe(cita.barbero)}
         </p>
         {cita.nota && (
           <p className="bg-panel-2 mt-2 rounded-lg px-3 py-2 text-sm">📝 {cita.nota}</p>
