@@ -47,6 +47,13 @@ export const servicios = [
     duracionMin: 15,
   },
   {
+    id: 'navaja',
+    nombre: 'Corte desde navaja',
+    descripcion: 'Degradado que arranca desde navaja.',
+    precio: 45,
+    duracionMin: 45,
+  },
+  {
     id: 'premilitar',
     nombre: 'Corte premilitar',
     descripcion: 'Corte corto y parejo, reglamentario.',

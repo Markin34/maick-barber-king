@@ -32,6 +32,7 @@ insert into public.catalogo_servicios (nombre, duracion_min) values
   ('Corte + barba + ceja', 60),
   ('Solo barba', 20),
   ('Solo cejas', 15),
+  ('Corte desde navaja', 45),
   ('Corte premilitar', 30),
   ('Tinte negro', 45);
 
@@ -42,6 +43,7 @@ insert into public.catalogo_barbero_servicios (barbero, servicio) values
   ('micki', 'Corte + barba + ceja'),
   ('micki', 'Solo barba'),
   ('micki', 'Solo cejas'),
+  ('micki', 'Corte desde navaja'),
   ('micki', 'Corte premilitar'),
   ('micki', 'Tinte negro'),
   ('apu', 'Corte normal'),
@@ -50,6 +52,7 @@ insert into public.catalogo_barbero_servicios (barbero, servicio) values
   ('apu', 'Corte + barba + ceja'),
   ('apu', 'Solo barba'),
   ('apu', 'Solo cejas'),
+  ('apu', 'Corte desde navaja'),
   ('apu', 'Corte premilitar'),
   ('apu', 'Tinte negro'),
   ('victor', 'Corte normal'),
@@ -58,6 +61,7 @@ insert into public.catalogo_barbero_servicios (barbero, servicio) values
   ('victor', 'Corte + barba + ceja'),
   ('victor', 'Solo barba'),
   ('victor', 'Solo cejas'),
+  ('victor', 'Corte desde navaja'),
   ('victor', 'Corte premilitar'),
   ('victor', 'Tinte negro');
 
