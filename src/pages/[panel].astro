@@ -12,7 +12,12 @@ export function getStaticPaths() {
 }
 
 const { negocio, barberos, servicios, productos } = catalogo;
-const precios = Object.fromEntries(servicios.map((s) => [s.nombre, s.precio]));
+// Servicios que ya no se ofrecen: las citas viejas conservan su precio en el resumen.
+const PRECIOS_ANTERIORES: Record<string, number> = { 'Corte desde navaja': 45 };
+const precios = {
+  ...PRECIOS_ANTERIORES,
+  ...Object.fromEntries(servicios.map((s) => [s.nombre, s.precio])),
+};
 const serviciosPanel = servicios.map((s) => ({
   nombre: s.nombre,
   precio: s.precio,
