@@ -18,8 +18,8 @@ async function llegarADatos(page: Page) {
   await expect(page.getByRole('heading', { name: '¿Qué día y a qué hora?' })).toBeVisible();
   await page.getByRole('group', { name: 'Día' }).getByRole('button').nth(1).click();
   const horas = page.getByRole('group', { name: /^Hora/ });
-  // 09:00 está ocupada en el Supabase falso: se ve tachada y no se puede elegir.
-  await expect(horas.getByRole('button', { name: '9:00 am, ocupada' })).toBeDisabled();
+  // 09:30 está ocupada en el Supabase falso: se ve tachada y no se puede elegir.
+  await expect(horas.getByRole('button', { name: '9:30 am, ocupada' })).toBeDisabled();
   await horas.getByRole('button', { disabled: false }).first().click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeVisible();
@@ -55,7 +55,7 @@ test('un cliente reserva, se guarda en la base de datos y avisa por WhatsApp', a
     p_cliente: 'Carlos Pérez',
     p_nota: 'Primera vez',
   });
-  expect(guardada.p_hora).not.toBe('09:00');
+  expect(guardada.p_hora).not.toBe('09:30');
 
   const aviso = page.getByRole('link', { name: 'Enviar por WhatsApp a Apu' });
   expect(await aviso.getAttribute('href')).toContain(`phone=${apu.whatsapp.replace('+', '')}&`);

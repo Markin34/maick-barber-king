@@ -8,12 +8,12 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-/** En los próximos 15 días, la hora 09:00–09:30 aparece ocupada para todos. */
+/** En los próximos 15 días, la hora 09:30–10:00 aparece ocupada para todos. */
 export function ocupadosDeEjemplo() {
   const hoy = ahoraEn('America/La_Paz').fecha;
   return Array.from({ length: 15 }, (_, i) => {
     const fecha = sumarDias(hoy, i);
-    return { inicio: `${fecha}T09:00:00-04:00`, fin: `${fecha}T09:30:00-04:00` };
+    return { inicio: `${fecha}T09:30:00-04:00`, fin: `${fecha}T10:00:00-04:00` };
   });
 }
 

@@ -119,15 +119,15 @@ describe('crear_reserva valida contra el catálogo', () => {
     // Almuerzo de 12:00 a 14:00.
     expect(await errorDe(reservar({ hora: '12:30' }))).toBe('FUERA_DE_HORARIO');
     expect(await errorDe(reservar({ hora: '11:45' }))).toBe('FUERA_DE_HORARIO');
-    await expect(reservar({ hora: '09:00' })).resolves.toBeDefined();
+    await expect(reservar({ hora: '09:30' })).resolves.toBeDefined();
     await expect(reservar({ hora: '14:00' })).resolves.toBeDefined();
     expect(await errorDe(reservar({ hora: '03:00' }))).toBe('FUERA_DE_HORARIO');
     expect(await errorDe(reservar({ hora: '20:15' }))).toBe('FUERA_DE_HORARIO');
     expect(await errorDe(reservar({ hora: '11:10' }))).toBe('FUERA_DE_HORARIO');
     expect(await errorDe(reservar({ hora: '11:00:30' }))).toBe('FUERA_DE_HORARIO');
     expect(await errorDe(reservar({ fecha: DOMINGO, hora: '11:00' }))).toBe('FUERA_DE_HORARIO');
-    // Abre a las 9:00: las 8:30 ya no.
-    expect(await errorDe(reservar({ hora: '08:30' }))).toBe('FUERA_DE_HORARIO');
+    // Abre a las 9:30: las 9:00 ya no.
+    expect(await errorDe(reservar({ hora: '09:00' }))).toBe('FUERA_DE_HORARIO');
     // Todos trabajan todos los días (las ausencias son bloqueos del admin).
     await expect(reservar({ fecha: LUNES, hora: '11:00', barbero: 'victor' })).resolves.toBeDefined();
     await expect(reservar({ fecha: LUNES, hora: '11:00', barbero: 'micki' })).resolves.toBeDefined();
@@ -195,14 +195,14 @@ describe('cada reserva queda con su barbero', () => {
 describe('límite por conexión', () => {
   it('4 reservas por hora desde la misma IP; la quinta se rechaza, otra IP sigue pudiendo', async () => {
     const dia = diaHabil(2);
-    for (const hora of ['09:00', '09:30', '10:00', '10:30']) {
+    for (const hora of ['09:30', '10:00', '10:30', '11:00']) {
       await reservar({ fecha: dia, hora, barbero: 'apu', ip: '1.2.3.4' });
     }
-    expect(await errorDe(reservar({ fecha: dia, hora: '11:00', barbero: 'apu', ip: '1.2.3.4' }))).toBe(
+    expect(await errorDe(reservar({ fecha: dia, hora: '11:30', barbero: 'apu', ip: '1.2.3.4' }))).toBe(
       'DEMASIADAS_RESERVAS',
     );
     await expect(
-      reservar({ fecha: dia, hora: '11:00', barbero: 'apu', ip: '5.6.7.8' }),
+      reservar({ fecha: dia, hora: '11:30', barbero: 'apu', ip: '5.6.7.8' }),
     ).resolves.toBeDefined();
   });
 

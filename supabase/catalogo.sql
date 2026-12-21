@@ -32,7 +32,6 @@ insert into public.catalogo_servicios (nombre, duracion_min) values
   ('Corte + barba + ceja', 60),
   ('Solo barba', 20),
   ('Solo cejas', 15),
-  ('Corte desde navaja', 45),
   ('Corte premilitar', 30),
   ('Tinte negro', 45);
 
@@ -43,7 +42,6 @@ insert into public.catalogo_barbero_servicios (barbero, servicio) values
   ('micki', 'Corte + barba + ceja'),
   ('micki', 'Solo barba'),
   ('micki', 'Solo cejas'),
-  ('micki', 'Corte desde navaja'),
   ('micki', 'Corte premilitar'),
   ('micki', 'Tinte negro'),
   ('apu', 'Corte normal'),
@@ -52,7 +50,6 @@ insert into public.catalogo_barbero_servicios (barbero, servicio) values
   ('apu', 'Corte + barba + ceja'),
   ('apu', 'Solo barba'),
   ('apu', 'Solo cejas'),
-  ('apu', 'Corte desde navaja'),
   ('apu', 'Corte premilitar'),
   ('apu', 'Tinte negro'),
   ('victor', 'Corte normal'),
@@ -61,29 +58,28 @@ insert into public.catalogo_barbero_servicios (barbero, servicio) values
   ('victor', 'Corte + barba + ceja'),
   ('victor', 'Solo barba'),
   ('victor', 'Solo cejas'),
-  ('victor', 'Corte desde navaja'),
   ('victor', 'Corte premilitar'),
   ('victor', 'Tinte negro');
 
 -- dia: 0 = domingo, 1 = lunes … 6 = sábado
 insert into public.catalogo_horarios (barbero, dia, abre, cierra, descanso_desde, descanso_hasta) values
-  ('micki', 1, '09:00', '20:30', '12:00', '14:00'),
-  ('micki', 2, '09:00', '20:30', '12:00', '14:00'),
-  ('micki', 3, '09:00', '20:30', '12:00', '14:00'),
-  ('micki', 4, '09:00', '20:30', '12:00', '14:00'),
-  ('micki', 5, '09:00', '20:30', '12:00', '14:00'),
-  ('micki', 6, '09:00', '20:30', '12:00', '14:00'),
-  ('apu', 1, '09:00', '20:30', '12:00', '14:00'),
-  ('apu', 2, '09:00', '20:30', '12:00', '14:00'),
-  ('apu', 3, '09:00', '20:30', '12:00', '14:00'),
-  ('apu', 4, '09:00', '20:30', '12:00', '14:00'),
-  ('apu', 5, '09:00', '20:30', '12:00', '14:00'),
-  ('apu', 6, '09:00', '20:30', '12:00', '14:00'),
-  ('victor', 1, '09:00', '20:30', '12:00', '14:00'),
-  ('victor', 2, '09:00', '20:30', '12:00', '14:00'),
-  ('victor', 3, '09:00', '20:30', '12:00', '14:00'),
-  ('victor', 4, '09:00', '20:30', '12:00', '14:00'),
-  ('victor', 5, '09:00', '20:30', '12:00', '14:00'),
-  ('victor', 6, '09:00', '20:30', '12:00', '14:00');
+  ('micki', 1, '09:30', '20:30', '12:00', '14:00'),
+  ('micki', 2, '09:30', '20:30', '12:00', '14:00'),
+  ('micki', 3, '09:30', '20:30', '12:00', '14:00'),
+  ('micki', 4, '09:30', '20:30', '12:00', '14:00'),
+  ('micki', 5, '09:30', '20:30', '12:00', '14:00'),
+  ('micki', 6, '09:30', '20:30', '12:00', '14:00'),
+  ('apu', 1, '09:30', '20:30', '12:00', '14:00'),
+  ('apu', 2, '09:30', '20:30', '12:00', '14:00'),
+  ('apu', 3, '09:30', '20:30', '12:00', '14:00'),
+  ('apu', 4, '09:30', '20:30', '12:00', '14:00'),
+  ('apu', 5, '09:30', '20:30', '12:00', '14:00'),
+  ('apu', 6, '09:30', '20:30', '12:00', '14:00'),
+  ('victor', 1, '09:30', '20:30', '12:00', '14:00'),
+  ('victor', 2, '09:30', '20:30', '12:00', '14:00'),
+  ('victor', 3, '09:30', '20:30', '12:00', '14:00'),
+  ('victor', 4, '09:30', '20:30', '12:00', '14:00'),
+  ('victor', 5, '09:30', '20:30', '12:00', '14:00'),
+  ('victor', 6, '09:30', '20:30', '12:00', '14:00');
 
 commit;
