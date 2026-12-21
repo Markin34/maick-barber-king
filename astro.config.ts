@@ -18,6 +18,10 @@ export default defineConfig({
   // Las pruebas en celular construyen en otra carpeta para no pisar el build normal.
   outDir: process.env.ASTRO_OUT_DIR ?? './dist',
   integrations: [react()],
+  // Precarga las páginas de los links que se ven en pantalla: al tocarlos, abren al instante.
+  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
+  // En Chrome/Edge además deja la página lista por detrás (Speculation Rules), con su JS.
+  experimental: { clientPrerender: true },
   vite: {
     plugins: [tailwindcss()],
   },
